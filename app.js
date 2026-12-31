@@ -1,12 +1,14 @@
 const LAMPANG_MIDNIGHT = Date.parse('2027-01-01T00:00:00+07:00');
 const EMIRATES_MIDNIGHT = Date.parse('2027-01-01T00:00:00+04:00');
-// The walk spans the last day of the year
-const WALK_START = Date.parse('2026-12-31T00:00:00+07:00');
+// The walk spans the last evening of the year
+const WALK_START = Date.parse('2026-12-31T16:00:00+07:00');
+const REPLAY_MS = 10000;
 
 // ?demo and ?demo=uae replay each midnight from ten seconds before it
 const demo = new URLSearchParams(location.search).get('demo');
 const demoMidnight = demo === 'uae' ? EMIRATES_MIDNIGHT : LAMPANG_MIDNIGHT;
-let clockShift = demo === null ? 0 : demoMidnight - 10000 - Date.now();
+let clockShift = demo === null ? 0 : demoMidnight - REPLAY_MS - Date.now();
+let walkStart = demo === null ? WALK_START : LAMPANG_MIDNIGHT - REPLAY_MS;
 const now = () => Date.now() + clockShift;
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,10 +46,8 @@ function paintScenery() {
   for (const y of [18, 42]) draw(rail, 'rect', {y, width: 2600, height: 5, fill: '#0b1f25'});
   draw(rail, 'rect', {y: 66, width: 2600, height: 31, fill: '#fff6e2'});
   draw(rail, 'rect', {y: 90, width: 2600, height: 7, fill: '#c9bfae'});
-  for (const i of SPANS) {
-    const sign = draw(rail, 'text', {x: i * SPAN + 260, y: 85, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#1c4a4c'});
-    sign.textContent = 'สะพานรัษฎาภิเศก ลำปาง';
-  }
+  const middle = SPANS[2] * SPAN + SPAN / 2;
+  draw(rail, 'text', {id: 'progress', x: middle, y: 89, 'text-anchor': 'middle', 'font-size': 27, 'font-weight': 700, fill: '#1c4a4c'});
   paintTown();
 }
 // Kad Kong Ta: a row of old teak shophouses with lit windows, and bougainvillea on the bank
@@ -147,11 +147,24 @@ function speak(who) {
 for (const who of ['him', 'her']) byId(who).querySelector('button').onclick = () => speak(who);
 
 function placeWalkers(time) {
-  const remaining = Math.min(1, Math.max(0, (LAMPANG_MIDNIGHT - time) / (LAMPANG_MIDNIGHT - WALK_START)));
+  const remaining = Math.min(1, Math.max(0, (LAMPANG_MIDNIGHT - time) / (LAMPANG_MIDNIGHT - walkStart)));
+  showProgress(1 - remaining);
   const reach = Math.max(0, Math.min(scene.clientWidth / 2 - byId('him').offsetHeight * .42, 620));
   byId('him').style.transform = `translateX(${-remaining * reach}px)`;
   byId('her').style.transform = `translateX(${remaining * reach}px)`;
   lightPath(remaining * reach);
+}
+// Each hundredth of a percent is one small step
+let percentShown = '';
+function showProgress(walked) {
+  const percent = (Math.floor(walked * 10000) / 100).toFixed(2);
+  if (percent === percentShown) return;
+  percentShown = percent;
+  byId('progress').textContent = walked < 1 ? `เดินมาแล้ว ${percent}%` : 'ถึงกันแล้ว 100%';
+  if (still || walked >= 1 || app.classList.contains('hurry')) return;
+  for (const stride of document.querySelectorAll('.stride')) stride.animate(
+    [{transform: 'none'}, {transform: 'translateY(-4%) rotate(-2.4deg)'}, {transform: 'none'}, {transform: 'translateY(-4%) rotate(2.4deg)'}, {transform: 'none'}],
+    {duration: 1100, easing: 'ease-in-out'});
 }
 // Lamps on the railing: lit where the walkers have been, blinking just ahead of them
 const LAMPS = 24;
@@ -295,7 +308,6 @@ function tick() {
   byId('steps').textContent = secondsTo(LAMPANG_MIDNIGHT, time).toLocaleString('en-US');
   placeWalkers(time);
   showLastSeconds(time);
-  app.classList.toggle('near-midnight', LAMPANG_MIDNIGHT - time < 60000);
   const reached = time >= EMIRATES_MIDNIGHT ? 'both' : time >= LAMPANG_MIDNIGHT ? 'met' : 'walking';
   if (reached === stage) return;
   showStage(reached);
@@ -311,6 +323,7 @@ function showStage(reached) {
   const walking = reached === 'walking', {title, lead, english} = STAGES[reached];
   stage = reached;
   app.classList.toggle('met', !walking);
+  app.classList.toggle('hurry', walking && walkStart !== WALK_START);
   byId('title').textContent = title;
   byId('lead').textContent = lead;
   byId('leadEnglish').textContent = english;
@@ -324,18 +337,14 @@ function throwParty() {
 
 // Replay for anyone who missed midnight: rewind to ten seconds before, then return to real time
 let returningToNow = false;
-function walkTogether() {
-  if (still) return;
-  for (const [who, edge] of [['him', '-46vw'], ['her', '46vw']])
-    byId(who).animate([{translate: `${edge} 0`}, {translate: '0 0'}], {duration: 10000, easing: 'linear'});
-}
 byId('replay').onclick = () => {
-  clockShift = LAMPANG_MIDNIGHT - 10000 - Date.now();
+  clockShift = LAMPANG_MIDNIGHT - REPLAY_MS - Date.now();
+  walkStart = LAMPANG_MIDNIGHT - REPLAY_MS;
   partyUntil = 0;
   tick();
-  walkTogether();
   setTimeout(() => {
     clockShift = 0;
+    walkStart = WALK_START;
     returningToNow = now() >= EMIRATES_MIDNIGHT;
     tick();
   }, 24000);
@@ -409,8 +418,9 @@ function fitScreen() {
 paintScenery();
 fitScreen();
 tick();
-if (demo !== null) walkTogether();
+app.classList.toggle('hurry', demo !== null && stage === 'walking');
 setInterval(tick, 250);
+requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add('placed')));
 addEventListener('resize', fitScreen);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 if (!still) {
