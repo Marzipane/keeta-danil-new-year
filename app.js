@@ -1,13 +1,15 @@
 const LAMPANG_MIDNIGHT = Date.parse('2027-01-01T00:00:00+07:00');
 const EMIRATES_MIDNIGHT = Date.parse('2027-01-01T00:00:00+04:00');
-const WALK_START = Date.parse('2026-12-31T16:00:00+07:00');
+// The walk spans the last day of the year
+const WALK_START = Date.parse('2026-12-31T00:00:00+07:00');
 
 // ?demo and ?demo=uae replay each midnight from ten seconds before it
 const demo = new URLSearchParams(location.search).get('demo');
 const demoMidnight = demo === 'uae' ? EMIRATES_MIDNIGHT : LAMPANG_MIDNIGHT;
-const clockShift = demo === null ? 0 : demoMidnight - 10000 - Date.now();
+let clockShift = demo === null ? 0 : demoMidnight - 10000 - Date.now();
 const now = () => Date.now() + clockShift;
 
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const byId = id => document.getElementById(id);
 const between = (low, high) => low + Math.random() * (high - low);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -37,13 +39,28 @@ function paintScenery() {
   for (const i of SPANS) paintArch(i * SPAN);
   const rail = byId('rail');
   for (const i of SPANS) paintPier(rail, i * SPAN);
-  draw(rail, 'rect', {y: 14, width: 2600, height: 14, fill: '#fff6e2'});
-  draw(rail, 'rect', {y: 66, width: 2600, height: 30, fill: '#f4ecd9'});
+  // black iron railing over a white concrete deck, as on the real bridge
+  for (let x = 0; x <= 2600; x += 26) draw(rail, 'rect', {x: x - 1.5, y: 20, width: 3, height: 50, fill: '#0b1f25'});
+  for (const y of [18, 42]) draw(rail, 'rect', {y, width: 2600, height: 5, fill: '#0b1f25'});
+  draw(rail, 'rect', {y: 66, width: 2600, height: 31, fill: '#fff6e2'});
   draw(rail, 'rect', {y: 90, width: 2600, height: 7, fill: '#c9bfae'});
   for (const i of SPANS) {
-    draw(rail, 'rect', {x: i * SPAN - 20, y: 4, width: 40, height: 70, rx: 4, fill: '#fff6e2'});
-    draw(rail, 'circle', {cx: i * SPAN, cy: -4, r: 13, fill: '#ffe3a0'});
+    const sign = draw(rail, 'text', {x: i * SPAN + 260, y: 85, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#1c4a4c'});
+    sign.textContent = 'สะพานรัษฎาภิเศก ลำปาง';
   }
+  paintTown();
+}
+// Kad Kong Ta: a row of old teak shophouses with lit windows, and bougainvillea on the bank
+function paintTown() {
+  for (let x = 20; x < 2400; x += 92) {
+    if (x > 960 && x < 1400) continue;
+    const height = 46 + (x * 7) % 26, top = 212 - height, shops = byId('shops');
+    draw(shops, 'rect', {x, y: top, width: 80, height: height + 10, fill: pick(['#5a3a30', '#6b4636', '#4b3a3e'])});
+    draw(shops, 'path', {d: `M${x - 7} ${top + 3}L${x + 14} ${top - 20}H${x + 66}L${x + 87} ${top + 3}Z`, fill: pick(['#8a3a26', '#a34a2d'])});
+    for (const offset of [9, 32, 55]) draw(shops, 'rect', {x: x + offset, y: top + 12, width: 15, height: 18, rx: 7, fill: '#ffcf7a', opacity: between(.55, 1)});
+  }
+  for (let i = 0; i < 260; i++) draw(byId('bougainvillea'), 'circle',
+    {cx: between(0, 2400), cy: between(205, 232), r: between(3, 7), fill: pick(['#e0527a', '#c33a78', '#f38aa6', '#2f7a50', '#235f43'])});
 }
 function paintArch(x) {
   const arches = byId('arches'), curve = `M${x + 20} 262Q${x + 260} -160 ${x + 500} 262`;
@@ -55,8 +72,6 @@ function paintArch(x) {
   draw(arches, 'path', {d: curve, fill: 'none', stroke: '#c9bfae', 'stroke-width': 3});
 }
 function paintPier(rail, x) {
-  draw(rail, 'path', {d: `M${x + 30} 92H${x + 490}Q${x + 470} 108 ${x + 260} 110T${x + 30} 92Z`, fill: '#8f8b86'});
-  for (let k = 0; k < 17; k++) draw(rail, 'rect', {x: x + 34 + k * 27.5, y: 26, width: 13, height: 42, rx: 6, fill: '#e4dac5'});
   draw(rail, 'path', {d: `M${x - 26} 96H${x + 26}L${x + 34} 200H${x - 34}Z`, fill: '#b9b1a3'});
   draw(rail, 'path', {d: `M${x - 26} 96H${x - 4}L${x - 8} 200H${x - 34}Z`, fill: '#ddd3bf'});
 }
@@ -127,6 +142,7 @@ function speak(who) {
   bubble.classList.add('on');
   clearTimeout(hush);
   hush = setTimeout(() => bubble.classList.remove('on'), 2200);
+  blowKiss(who);
 }
 for (const who of ['him', 'her']) byId(who).querySelector('button').onclick = () => speak(who);
 
@@ -135,6 +151,116 @@ function placeWalkers(time) {
   const reach = Math.max(0, Math.min(scene.clientWidth / 2 - byId('him').offsetHeight * .42, 620));
   byId('him').style.transform = `translateX(${-remaining * reach}px)`;
   byId('her').style.transform = `translateX(${remaining * reach}px)`;
+  lightPath(remaining * reach);
+}
+// Lamps on the railing: lit where the walkers have been, blinking just ahead of them
+const LAMPS = 24;
+const lamps = Array.from({length: LAMPS}, (_, i) => {
+  const lamp = document.createElement('i');
+  lamp.style.left = `${(i + .5) / LAMPS * 100}%`;
+  byId('lights').append(lamp);
+  return lamp;
+});
+function lightPath(offset) {
+  const spacing = scene.clientWidth / LAMPS;
+  lamps.forEach((lamp, i) => {
+    const distance = Math.abs(i + .5 - LAMPS / 2) * spacing;
+    lamp.className = distance >= offset ? 'on' : distance >= offset - spacing ? 'next' : '';
+  });
+}
+for (const ware of document.querySelectorAll('.ware')) ware.onclick = () => {
+  if (!still) ware.querySelector('svg').animate([{rotate: '0deg'}, {rotate: '-7deg', translate: '0 -8px'}, {rotate: '6deg'}, {rotate: '-3deg'}, {rotate: '0deg'}], {duration: 700});
+  ware.querySelector('.crow').animate([{opacity: 0}, {opacity: 1, offset: .12}, {opacity: 1, offset: .8}, {opacity: 0}], {duration: 1800});
+};
+
+// Kisses fly in an arc from one walker to the other, who hops on the catch
+function mouthOf(who) {
+  const frame = scene.getBoundingClientRect(), walker = byId(who).getBoundingClientRect();
+  return {x: walker.left - frame.left + walker.width * (who === 'him' ? .27 : .66), y: walker.top - frame.top + walker.height * .17};
+}
+function blowKiss(from) {
+  if (still || document.hidden) return;
+  const to = from === 'him' ? 'her' : 'him', start = mouthOf(from), end = mouthOf(to);
+  if (Math.min(start.x, end.x) < 0) return;
+  const gap = Math.abs(end.x - start.x), lift = Math.min(70, gap * .35) + 14;
+  const kiss = document.createElement('div');
+  kiss.className = 'kiss';
+  draw(draw(kiss, 'svg', {viewBox: '0 0 32 32'}), 'use', {href: '#love'});
+  scene.append(kiss);
+  const arc = Array.from({length: 21}, (_, i) => {
+    const u = i / 20, x = start.x + (end.x - start.x) * u, y = start.y + (end.y - start.y) * u - 4 * lift * u * (1 - u);
+    return {transform: `translate(${x}px,${y}px) rotate(${Math.sin(u * 9) * 16}deg) scale(${.5 + 2.4 * u * (1 - u) + .3 * u})`, opacity: u > .95 ? 0 : 1};
+  });
+  kiss.animate(arc, {duration: 900 + gap * 1.6, easing: 'ease-in-out'}).onfinish = () => {
+    kiss.remove();
+    byId(to).querySelector('.stride').animate(
+      [{translate: '0 0'}, {translate: '0 -7%', easing: 'ease-in'}, {translate: '0 0'}, {translate: '0 -2.5%'}, {translate: '0 0'}], {duration: 620, easing: 'ease-out'});
+  };
+}
+
+// Krathongs: one drifts by on its own, more are released by tapping the river
+const WISHES = ['รักกันนาน ๆ', 'สุขภาพแข็งแรง', 'โชคดีทั้งปี', 'ได้เจอกันบ่อย ๆ', 'ยิ้มเยอะ ๆ นะ', 'อยู่ด้วยกันตลอดไป'];
+const river = byId('floats');
+let wishesMade = 0;
+function floatKrathong(x, y, wish) {
+  const krathong = document.createElement('div'), depth = .7 + .5 * y / river.clientHeight;
+  krathong.className = 'krathong';
+  krathong.style.cssText = `left:${x}px;top:${y}px;scale:${depth}`;
+  draw(draw(krathong, 'svg', {viewBox: '0 0 80 72'}), 'use', {href: '#krathong'});
+  river.append(krathong);
+  const distance = river.clientWidth - x + 60;
+  krathong.animate([{transform: 'none'}, {transform: `translateX(${distance}px)`}], {duration: still ? 6000 : distance * 38 / depth})
+    .onfinish = () => krathong.remove();
+  if (!wish) return;
+  const label = document.createElement('span');
+  label.className = 'wish';
+  label.textContent = wish;
+  krathong.append(label);
+  label.animate([{opacity: 0, transform: 'translate(-50%,10px)'}, {opacity: 1, transform: 'translate(-50%,0)', offset: .15}, {opacity: 1, transform: 'translate(-50%,-6px)', offset: .75}, {opacity: 0, transform: 'translate(-50%,-18px)'}], {duration: 3600, fill: 'forwards'});
+}
+function makeWish(x, y) {
+  floatKrathong(x, y, WISHES[wishesMade++ % WISHES.length]);
+  const ring = document.createElement('div');
+  ring.className = 'ring';
+  ring.style.cssText = `left:${x}px;top:${y}px`;
+  river.append(ring);
+  ring.animate([{transform: 'scale(.3)', opacity: 1}, {transform: 'scale(2)', opacity: 0}], {duration: 1100, easing: 'ease-out'}).onfinish = () => ring.remove();
+}
+const wishEdge = 64;
+river.onclick = event => {
+  const frame = river.getBoundingClientRect();
+  makeWish(Math.min(frame.width - wishEdge, Math.max(wishEdge, event.clientX - frame.left)), Math.max(24, event.clientY - frame.top));
+};
+byId('release').onclick = () => makeWish(between(wishEdge, river.clientWidth * .6), river.clientHeight * between(.3, .6));
+
+// Ten places around a heart: sideways from the centre, then depth from the top
+const HEART = [[0, .2], [.42, 0], [.86, .08], [1, .4], [.6, .72], [0, 1], [-.6, .72], [-1, .4], [-.86, .08], [-.42, 0]];
+// At midnight the photos leave the string and gather into a heart
+function gatherPhotos() {
+  if (still) return;
+  const width = app.clientWidth, top = document.querySelector('.bowls').offsetTop;
+  const span = scene.offsetTop + byId('him').offsetTop - top, size = Math.min(width * .2, span * .26);
+  const reach = Math.min(width / 2 - size * .6, span * .62), homeY = string.offsetTop + string.clientHeight * .4;
+  PHOTOS.forEach(([name, focus], i) => {
+    const [side, depth] = HEART[i];
+    const x = width / 2 + side * reach - size / 2, y = top + depth * (span - size * 1.15);
+    const card = document.createElement('div'), photo = new Image();
+    card.className = 'keepsake';
+    card.style.width = `${size}px`;
+    photo.src = `media/${name}_s.webp`;
+    photo.alt = '';
+    photo.style.objectPosition = `50% ${focus}`;
+    card.append(photo);
+    app.append(card);
+    const home = `translate(${(i + .5) / PHOTOS.length * width - size / 2}px,${homeY}px)`, tilt = between(-8, 8);
+    const placed = scale => `translate(${x}px,${y}px) rotate(${tilt}deg) scale(${scale})`;
+    card.animate([
+      {transform: `${home} rotate(0deg) scale(.6)`, opacity: 0, easing: 'cubic-bezier(.2,.9,.3,1.1)'},
+      {transform: placed(1), opacity: 1, offset: .16}, {transform: placed(1.12), offset: .28}, {transform: placed(1), offset: .36},
+      {transform: placed(1.12), offset: .5}, {transform: placed(1), offset: .58}, {transform: placed(1.12), offset: .7},
+      {transform: placed(1), opacity: 1, offset: .8, easing: 'ease-in'}, {transform: `${home} rotate(0deg) scale(.6)`, opacity: 0},
+    ], {duration: 7500, delay: 900 + i * 90, fill: 'both'}).onfinish = () => card.remove();
+  });
 }
 
 // Countdowns
@@ -144,7 +270,17 @@ const BOWLS = [['emirates', EMIRATES_MIDNIGHT, 'Asia/Dubai'], ['lampang', LAMPAN
     clock: new Intl.DateTimeFormat('en-GB', {timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}),
   }));
 const secondsTo = (midnight, time) => Math.max(0, Math.ceil((midnight - time) / 1000));
-let stage = 'walking', partyUntil = 0;
+let stage = 'walking', partyUntil = 0, lastShown = 0;
+
+function showLastSeconds(time) {
+  const upcoming = time < LAMPANG_MIDNIGHT ? LAMPANG_MIDNIGHT : EMIRATES_MIDNIGHT;
+  const seconds = secondsTo(upcoming, time), visible = seconds <= 10 ? seconds : 0;
+  if (visible === lastShown) return;
+  lastShown = visible;
+  const digit = document.createElement('b');
+  digit.textContent = visible || '';
+  byId('last').replaceChildren(digit);
+}
 
 function tick() {
   const time = now();
@@ -152,26 +288,58 @@ function tick() {
     const seconds = secondsTo(midnight, time), cells = root.querySelectorAll('.time b');
     [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
       .forEach((amount, i) => { cells[i].textContent = String(amount).padStart(2, '0'); });
-    root.querySelector('.clock').textContent = `ตอนนี้ ${clock.format(time)} น.`;
+    root.querySelector('.clock').textContent = clock.format(time);
     root.querySelector('.time').hidden = seconds === 0;
     root.querySelector('.arrived').hidden = seconds > 0;
   }
   byId('steps').textContent = secondsTo(LAMPANG_MIDNIGHT, time).toLocaleString('en-US');
   placeWalkers(time);
+  showLastSeconds(time);
+  app.classList.toggle('near-midnight', LAMPANG_MIDNIGHT - time < 60000);
   const reached = time >= EMIRATES_MIDNIGHT ? 'both' : time >= LAMPANG_MIDNIGHT ? 'met' : 'walking';
-  if (reached !== stage) celebrate(reached);
+  if (reached === stage) return;
+  showStage(reached);
+  if (reached !== 'walking' && !returningToNow) throwParty();
+  returningToNow = false;
 }
-function celebrate(reached) {
+const STAGES = {
+  walking: {title: byId('title').textContent, lead: byId('lead').textContent, english: byId('leadEnglish').textContent},
+  met: {title: 'สวัสดีปีใหม่ 2570', lead: 'ปีหน้าขอกอดเธอตอนเที่ยงคืนจริง ๆ นะ Keetapat', english: 'Happy New Year! Next year I want to hug you at midnight for real'},
+  both: {title: 'สวัสดีปีใหม่ 2570', lead: 'ปีหน้าขอฉลองข้าง ๆ เธอจริง ๆ นะ Keetapat', english: 'Happy New Year! Next year let me celebrate right beside you'},
+};
+function showStage(reached) {
+  const walking = reached === 'walking', {title, lead, english} = STAGES[reached];
   stage = reached;
-  app.classList.add('met');
-  byId('title').textContent = 'สวัสดีปีใหม่ 2570';
-  byId('lead').textContent = reached === 'both'
-    ? 'ปีใหม่มาถึงเราทั้งสองที่แล้ว ปีนี้และทุกปี เดินไปด้วยกันนะ Keetapat'
-    : 'ถึงกันแล้วนะ Keetapat ปีนี้และทุกปี เดินไปด้วยกันนะ';
-  byId('walking').hidden = true;
-  byId('noSteps').hidden = false;
-  partyUntil = performance.now() + 45000;
+  app.classList.toggle('met', !walking);
+  byId('title').textContent = title;
+  byId('lead').textContent = lead;
+  byId('leadEnglish').textContent = english;
+  byId('walking').hidden = byId('hint').hidden = !walking;
+  byId('noSteps').hidden = byId('replay').hidden = walking;
 }
+function throwParty() {
+  partyUntil = performance.now() + 45000;
+  gatherPhotos();
+}
+
+// Replay for anyone who missed midnight: rewind to ten seconds before, then return to real time
+let returningToNow = false;
+function walkTogether() {
+  if (still) return;
+  for (const [who, edge] of [['him', '-46vw'], ['her', '46vw']])
+    byId(who).animate([{translate: `${edge} 0`}, {translate: '0 0'}], {duration: 10000, easing: 'linear'});
+}
+byId('replay').onclick = () => {
+  clockShift = LAMPANG_MIDNIGHT - 10000 - Date.now();
+  partyUntil = 0;
+  tick();
+  walkTogether();
+  setTimeout(() => {
+    clockShift = 0;
+    returningToNow = now() >= EMIRATES_MIDNIGHT;
+    tick();
+  }, 24000);
+};
 
 // Fireworks: a rare distant one while walking, a full show after midnight
 const canvas = byId('sparks'), pen = canvas.getContext('2d');
@@ -241,7 +409,15 @@ function fitScreen() {
 paintScenery();
 fitScreen();
 tick();
+if (demo !== null) walkTogether();
 setInterval(tick, 250);
 addEventListener('resize', fitScreen);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(animateSky);
+if (!still) {
+  requestAnimationFrame(animateSky);
+  let sender = 'him';
+  setInterval(() => { blowKiss(sender); sender = sender === 'him' ? 'her' : 'him'; }, 4500);
+  const driftBy = () => { if (!document.hidden) floatKrathong(-40, river.clientHeight * between(.35, .8)); };
+  driftBy();
+  setInterval(driftBy, 9000);
+}
