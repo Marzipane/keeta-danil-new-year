@@ -1,5 +1,5 @@
 :root{color-scheme:dark;--night:#06262b;--cream:#fff6e2;--soft:#c5dcd4;--peony:#e0527a;--ink:#0b3b3b;--gold:#f3c667;
-  --figure:clamp(150px,27vh,320px);--deck:clamp(64px,13vh,140px);--floor:calc((var(--deck) + var(--figure) * .22) * .54)}
+  --dock:calc(env(safe-area-inset-bottom,0px) + 48px);--figure:clamp(140px,23.5vh,300px);--deck:clamp(64px,13vh,140px);--floor:calc((var(--deck) + var(--figure) * .22) * .54)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -37,7 +37,7 @@ header .english{font-size:clamp(13px,1.7vh,15px);line-height:1.35}
 .steps{position:relative;z-index:4;text-align:center;margin:clamp(4px,1vh,12px) 0 0;font-size:clamp(15px,2.2vh,19px)}
 .steps b{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
 
-.miracle{position:relative;z-index:4;display:flex;justify-content:center;margin-top:clamp(3px,.6vh,8px)}
+.miracle{position:relative;z-index:5;display:flex;justify-content:center;margin-top:clamp(3px,.6vh,8px)}
 .miracle p,.miracle button{margin:0;padding:3px 18px 4px;border-radius:16px;font-size:clamp(14px,1.9vh,17px);font-weight:500;line-height:1.35;text-align:center}
 .miracle p{color:var(--gold);animation:glimmer 2.4s ease-in-out infinite alternate}
 @keyframes glimmer{to{color:#fff6e2}}
@@ -54,10 +54,12 @@ header .english{font-size:clamp(13px,1.7vh,15px);line-height:1.35}
 @keyframes swing{to{transform:translateX(-50%) rotate(calc(var(--tilt) * -1))}}
 .snap:hover,.snap:focus-visible{z-index:2;animation-play-state:paused}
 
-.scene{position:absolute;left:0;right:0;bottom:0;height:calc(var(--deck) + var(--figure) * 1.25);z-index:3;pointer-events:none}
+.scene{position:absolute;left:0;right:0;bottom:var(--dock);height:calc(var(--deck) + var(--figure) * 1.25);pointer-events:none}
+/* The photos (z 3) hang in front of the bridge and behind the walkers */
+.walker,.heart{z-index:4}.rail,.lights{z-index:5}.floats{z-index:6}.actions{z-index:7}
 .scene>svg{position:absolute;left:50%;transform:translateX(-50%)}
 .town{bottom:calc(var(--deck) * .9);height:calc(var(--figure) * .9);overflow:visible}
-.river{position:absolute;left:0;right:0;bottom:0;height:var(--deck);background:linear-gradient(180deg,#a8667f 0%,#2b5a66 30%,#062a30 100%)}
+.river{position:absolute;left:0;right:0;bottom:calc(var(--dock) * -1);height:calc(var(--deck) + var(--dock));background:linear-gradient(180deg,#a8667f 0%,#2b5a66 30%,#062a30 100%)}
 .river i{position:absolute;height:2px;border-radius:2px;background:rgba(255,232,190,.55);animation:ripple 4s ease-in-out infinite alternate}
 @keyframes ripple{to{transform:translateX(18px) scaleX(.6);opacity:.25}}
 .arches{bottom:calc(var(--deck) * .62);height:calc(var(--figure) * 1.12)}
@@ -109,8 +111,9 @@ header .english{font-size:clamp(13px,1.7vh,15px);line-height:1.35}
 .wheel{animation:roll 1.8s linear infinite}
 @keyframes roll{to{transform:rotate(1turn)}}
 
-.kiss{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;z-index:2}
-.floats{position:absolute;left:0;right:0;bottom:0;height:calc(var(--deck) * .78);pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.kiss{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;z-index:8}
+/* open water between the bridge and the buttons */
+.floats{position:absolute;left:0;right:0;bottom:16px;height:calc(var(--floor) - 20px);pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .krathong{position:absolute;width:46px;margin-left:-23px;margin-top:-38px;pointer-events:none}
 .krathong svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 0 9px rgba(255,200,110,.75));animation:bob 2.6s ease-in-out infinite alternate}
 .krathong::after{content:"";position:absolute;left:8%;right:8%;top:92%;height:7px;border-radius:50%;background:rgba(255,214,140,.4)}
@@ -119,7 +122,7 @@ header .english{font-size:clamp(13px,1.7vh,15px);line-height:1.35}
 @keyframes flicker{to{transform:scale(.8,1.15)}}
 .wish{position:absolute;left:50%;bottom:100%;white-space:nowrap;color:#ffe9b8;font-weight:500;background:#0a333a;border-radius:12px;padding:2px 12px}
 .ring{position:absolute;width:70px;height:20px;margin:-10px -35px;border:2px solid rgba(255,236,196,.8);border-radius:50%;pointer-events:none}
-.actions{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);display:flex;justify-content:center;gap:10px}
+.actions{position:absolute;left:0;right:0;bottom:calc(8px - 48px);display:flex;justify-content:center;gap:10px}
 .actions button{pointer-events:auto;min-height:44px;padding:4px 16px;border-radius:99px;background:rgba(4,30,36,.88);color:var(--cream);border:1px solid rgba(243,198,103,.7);font-size:15px;font-weight:500;white-space:nowrap}
 .actions button:hover{background:#0f474c}
 
@@ -153,10 +156,10 @@ header .english{font-size:clamp(13px,1.7vh,15px);line-height:1.35}
 .notes :is(textarea,input):focus{outline:none}
 .notes input:focus{border-top:2px solid #8a5a00}
 
-.last{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;font:700 min(56vw,56vh)/1 K2D,sans-serif;color:var(--cream);-webkit-text-stroke:10px var(--peony);paint-order:stroke fill;text-shadow:0 10px 50px rgba(3,20,25,.7)}
+.last{position:absolute;inset:0;z-index:9;display:grid;place-items:center;pointer-events:none;font:700 min(56vw,56vh)/1 K2D,sans-serif;color:var(--cream);-webkit-text-stroke:10px var(--peony);paint-order:stroke fill;text-shadow:0 10px 50px rgba(3,20,25,.7)}
 .last b{animation:count 1s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes count{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:.96}75%{transform:scale(.96);opacity:.96}100%{transform:scale(.5);opacity:0}}
-.keepsake{position:absolute;left:0;top:0;z-index:5;background:#fffdf6;padding:4px 4px 14px;box-shadow:0 8px 20px rgba(0,15,20,.5);pointer-events:none}
+.keepsake{position:absolute;left:0;top:0;z-index:8;background:#fffdf6;padding:4px 4px 14px;box-shadow:0 8px 20px rgba(0,15,20,.5);pointer-events:none}
 .keepsake img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 
 dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:rgba(3,22,27,.95);color:var(--cream)}

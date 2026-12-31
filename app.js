@@ -72,8 +72,8 @@ function paintArch(x) {
   draw(arches, 'path', {d: curve, fill: 'none', stroke: '#c9bfae', 'stroke-width': 3});
 }
 function paintPier(rail, x) {
-  draw(rail, 'path', {d: `M${x - 26} 96H${x + 26}L${x + 34} 200H${x - 34}Z`, fill: '#b9b1a3'});
-  draw(rail, 'path', {d: `M${x - 26} 96H${x - 4}L${x - 8} 200H${x - 34}Z`, fill: '#ddd3bf'});
+  draw(rail, 'path', {d: `M${x - 26} 96H${x + 26}L${x + 46} 360H${x - 46}Z`, fill: '#b9b1a3'});
+  draw(rail, 'path', {d: `M${x - 26} 96H${x - 4}L${x - 14} 360H${x - 46}Z`, fill: '#ddd3bf'});
 }
 
 // Photos on the string of lights; the second value is the vertical crop focus
@@ -229,9 +229,9 @@ function makeWish(x, y) {
 const wishEdge = 64;
 river.onclick = event => {
   const frame = river.getBoundingClientRect();
-  makeWish(Math.min(frame.width - wishEdge, Math.max(wishEdge, event.clientX - frame.left)), Math.max(24, event.clientY - frame.top));
+  makeWish(Math.min(frame.width - wishEdge, Math.max(wishEdge, event.clientX - frame.left)), Math.max(frame.height * .7, event.clientY - frame.top));
 };
-byId('release').onclick = () => makeWish(between(wishEdge, river.clientWidth * .6), river.clientHeight * between(.3, .6));
+byId('release').onclick = () => makeWish(between(wishEdge, river.clientWidth * .6), river.clientHeight * .95);
 
 // Ten places around a heart: sideways from the centre, then depth from the top
 const HEART = [[0, .2], [.42, 0], [.86, .08], [1, .4], [.6, .72], [0, 1], [-.6, .72], [-1, .4], [-.86, .08], [-.42, 0]];
@@ -417,7 +417,7 @@ if (!still) {
   requestAnimationFrame(animateSky);
   let sender = 'him';
   setInterval(() => { blowKiss(sender); sender = sender === 'him' ? 'her' : 'him'; }, 4500);
-  const driftBy = () => { if (!document.hidden) floatKrathong(-40, river.clientHeight * between(.35, .8)); };
+  const driftBy = () => { if (!document.hidden) floatKrathong(-40, river.clientHeight * between(.7, 1)); };
   driftBy();
   setInterval(driftBy, 9000);
 }
