@@ -1,11 +1,24 @@
-// Shared New Year notes: everyone holding the private link sees and edits the same list
+// Shared New Year notes: everyone who opens the page sees and edits the same list
 const API = location.hostname === 'localhost' ? 'http://localhost:8791' : 'https://keeta-danil-notes.pages.dev';
-const KEY_STORE = 'keeta-danil-new-year.key', DRAFT_STORE = 'keeta-danil-new-year.drafts';
+const DRAFT_STORE = 'keeta-danil-new-year.drafts';
 const EARLIER_STORES = ['keeta-danil-new-year.note', 'keeta-danil-new-year.goals'];
 const REFRESH_MS = 4000, TYPING_PAUSE_MS = 600, TIMEOUT_MS = 8000;
 const byId = id => document.getElementById(id);
 const sheet = byId('goals'), rows = byId('noteRows'), page = byId('noteText'), signature = byId('noteName'), status = byId('noteStatus');
 
+const LABELS = {
+  saving: ['กำลังบันทึก', 'Saving'],
+  saved: ['บันทึกแล้ว', 'Saved'],
+  unsaved: ['ยังไม่ได้บันทึก', 'Not saved, trying again'],
+  remove: ['ลบ', 'Delete'],
+  confirmRemove: ['ลบเลยไหม', 'Delete it?'],
+};
+function label(element, [thai, english]) {
+  const translation = document.createElement('small');
+  translation.lang = 'en';
+  translation.textContent = english;
+  element.replaceChildren(thai, translation);
+}
 function readStored(store) {
   try {
     return JSON.parse(localStorage.getItem(store)) ?? undefined;
@@ -20,10 +33,6 @@ function keepStored(store, content) {
     // private browsing may refuse storage; notes still reach the server while the page is open
   }
 }
-const linkKey = new URLSearchParams(location.hash.slice(1)).get('key');
-if (linkKey) keepStored(KEY_STORE, linkKey);
-const key = linkKey ?? readStored(KEY_STORE);
-
 let notes = [], openId, pause, flushing = false;
 const drafts = new Map(Object.entries(readStored(DRAFT_STORE) ?? {})); // edits the server has not confirmed yet
 const deleted = new Set();
@@ -43,12 +52,11 @@ function carryEarlierNotes() {
 function send(method, path, note) {
   return fetch(API + path, {
     method, keepalive: true, signal: AbortSignal.timeout(TIMEOUT_MS),
-    headers: {Authorization: `Bearer ${key}`, ...(note && {'Content-Type': 'application/json'})},
-    body: note && JSON.stringify(note),
+    ...(note && {headers: {'Content-Type': 'application/json'}, body: JSON.stringify(note)}),
   });
 }
 async function refresh() {
-  if (!key || !sheet.open || document.hidden) return;
+  if (!sheet.open || document.hidden) return;
   try {
     const response = await send('GET', '/notes');
     if (!response.ok) throw new Error(`notes answered ${response.status}`);
@@ -60,7 +68,7 @@ async function refresh() {
   showRows();
 }
 async function flush() {
-  if (!key || flushing || !drafts.size) return;
+  if (flushing || !drafts.size) return;
   flushing = true;
   try {
     for (const [id, draft] of [...drafts]) {
@@ -70,9 +78,9 @@ async function flush() {
       if (drafts.get(id) === draft) drafts.delete(id);
       if (!deleted.has(id)) notes = [saved, ...notes.filter(note => note.id !== id)];
     }
-    status.textContent = drafts.size ? 'กำลังบันทึก' : 'บันทึกแล้ว';
+    label(status, drafts.size ? LABELS.saving : LABELS.saved);
   } catch {
-    status.textContent = 'ยังไม่ได้บันทึก กำลังลองใหม่';
+    label(status, LABELS.unsaved);
   } finally {
     flushing = false;
     keepDrafts();
@@ -84,19 +92,19 @@ const current = () => {
   const waiting = [...drafts].map(([id, draft]) => ({id, ...draft, updatedAt: Date.now()}));
   return [...waiting, ...notes.filter(note => !drafts.has(note.id))];
 };
-const when = new Intl.DateTimeFormat('th-TH', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const when = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'});
 function showRows() {
   const shown = current();
   rows.replaceChildren(...shown.map(note => {
     const row = document.createElement('button'), title = document.createElement('b'), detail = document.createElement('span');
     const [first = '', ...rest] = note.text.split('\n').filter(line => line.trim());
-    title.textContent = first || 'โน้ตใหม่';
+    title.textContent = first || 'โน้ตใหม่ New note';
     detail.textContent = [note.name, when.format(note.updatedAt), rest.join(' ')].filter(Boolean).join('  ');
     row.append(title, detail);
     row.onclick = () => openNote(note.id);
     return row;
   }));
-  byId('noNotes').hidden = !key || shown.length > 0;
+  byId('noNotes').hidden = shown.length > 0;
 }
 function openNote(id) {
   const note = current().find(candidate => candidate.id === id) ?? {text: '', name: ''};
@@ -122,7 +130,7 @@ function closeNote() {
 function editNote() {
   drafts.set(openId, {name: signature.value.trim(), text: page.value});
   keepDrafts();
-  status.textContent = 'กำลังบันทึก';
+  label(status, LABELS.saving);
   clearTimeout(pause);
   pause = setTimeout(flush, TYPING_PAUSE_MS);
 }
@@ -143,7 +151,7 @@ async function removeNote(id) {
   }
 }
 function askDelete(asking) {
-  byId('deleteNote').textContent = asking ? 'ลบเลยไหม' : 'ลบ';
+  label(byId('deleteNote'), asking ? LABELS.confirmRemove : LABELS.remove);
   byId('deleteNote').dataset.asking = asking;
 }
 
@@ -161,7 +169,5 @@ byId('closeGoals').onclick = () => sheet.close();
 sheet.onclose = closeNote;
 sheet.onclick = event => { if (event.target === sheet) sheet.close(); };
 addEventListener('pagehide', flush);
-byId('newNote').hidden = !key;
-byId('needLink').hidden = Boolean(key);
 carryEarlierNotes();
 setInterval(() => { flush(); refresh(); }, REFRESH_MS);
