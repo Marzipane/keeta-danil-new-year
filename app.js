@@ -304,8 +304,8 @@ function tick() {
 }
 const STAGES = {
   walking: {title: byId('title').textContent, lead: byId('lead').textContent, english: byId('leadEnglish').textContent},
-  met: {title: 'สวัสดีปีใหม่ 2570', lead: 'ปีหน้าขอกอดเธอตอนเที่ยงคืนจริง ๆ นะ Keetapat', english: 'Happy New Year! Next year I want to hug you at midnight for real'},
-  both: {title: 'สวัสดีปีใหม่ 2570', lead: 'ปีหน้าขอฉลองข้าง ๆ เธอจริง ๆ นะ Keetapat', english: 'Happy New Year! Next year let me celebrate right beside you'},
+  met: {title: 'สวัสดีปีใหม่ 2570', lead: 'ปีหน้าขอกอดเธอตอนเที่ยงคืน\nจริง ๆ นะ Keetapat', english: 'Happy New Year! Next year I want to hug you at midnight for real'},
+  both: {title: 'สวัสดีปีใหม่ 2570', lead: 'ปีหน้าขอฉลองข้าง ๆ เธอ\nจริง ๆ นะ Keetapat', english: 'Happy New Year! Next year let me celebrate right beside you'},
 };
 function showStage(reached) {
   const walking = reached === 'walking', {title, lead, english} = STAGES[reached];

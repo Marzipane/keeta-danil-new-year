@@ -13,12 +13,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @keyframes twinkle{to{opacity:.2}}
 
 header{position:relative;z-index:4;text-align:center;padding:calc(env(safe-area-inset-top,0px) + clamp(10px,2vh,24px)) 16px 0}
-h1{margin:0;padding-top:.22em;font:700 clamp(30px,min(8.4vw,6.2vh),60px)/1.45 Charm,serif;text-wrap:balance}
+h1{margin:0;padding-top:.22em;font:700 clamp(30px,min(8.4vw,5.6vh),60px)/1.45 Charm,serif;text-wrap:balance}
 header p{margin:0 auto;color:var(--soft);font-size:clamp(14px,2vh,18px);max-width:34em;text-wrap:balance}
 
 .bowls{position:relative;z-index:4;display:flex;justify-content:center;gap:clamp(18px,4vw,56px);margin-top:clamp(8px,1.8vh,20px);padding:0 12px}
 .bowl{width:min(43vw,240px,31vh);text-align:center}
 small{font-size:.8em;font-weight:400;color:var(--soft)}
+#lead{color:var(--cream);font-weight:500;font-size:clamp(20px,3.3vh,30px);line-height:1.3}
+@media (max-width:600px){#lead{white-space:pre-line}}
 header .english{font-size:clamp(13px,1.7vh,15px);line-height:1.35}
 .place{font-weight:700;font-size:clamp(16px,2.3vh,20px);line-height:1.3;white-space:nowrap}
 .clock{font-size:14px;font-weight:400;color:var(--soft)}
@@ -64,6 +66,12 @@ header .english{font-size:clamp(13px,1.7vh,15px);line-height:1.35}
 .stride{width:100%;height:100%;transform-origin:50% 100%;animation:stride 1s ease-in-out infinite}
 .her .stride{animation-delay:-.5s}
 .walker img{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .8s}
+/* The bouquet covers the arm that was around her in the photo; at midnight it flies to her hands */
+.bouquet{position:absolute;width:36%;overflow:visible}
+.him .bouquet{left:34%;top:20%;rotate:8deg}
+.met .him .bouquet{opacity:0}
+.her .bouquet{left:48%;top:39%;opacity:0;transform:translate(-39%,-44%) rotate(8deg)}
+.met .her .bouquet{opacity:1;transform:scale(.86);transition:transform 1.6s cubic-bezier(.4,-.3,.3,1.2) .5s}
 @keyframes stride{0%,100%{transform:translateY(0) rotate(-2.4deg)}25%,75%{transform:translateY(-3.6%)}50%{transform:translateY(0) rotate(2.4deg)}}
 .walker button{position:absolute;top:0;bottom:0;pointer-events:auto}
 .him button{left:4%;width:42%}.her button{left:46%;width:50%}
