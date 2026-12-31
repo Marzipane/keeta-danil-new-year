@@ -127,22 +127,14 @@ header .english{font-size:clamp(13px,1.7vh,15px);line-height:1.35}
 .paper h2{margin:0;padding-right:48px;font:700 30px/1.5 Charm,serif;color:#a83220}
 .paper p{margin:0}.paper .translation{font-size:14px;color:#496463}
 .paper .shut{top:14px;background:#eadfc4;color:var(--ink);width:44px;height:44px}
-.paper fieldset{border:0;padding:0;margin:14px 0 10px;display:flex;gap:8px}
-.paper legend,.wide{font-weight:500;margin-bottom:4px;display:block}
-.paper fieldset label{cursor:pointer}
-.paper fieldset input{position:absolute;opacity:0}
-.paper fieldset span{display:grid;place-items:center;min-height:44px;padding:0 20px;border-radius:99px;border:2px solid #c9bb97}
-.paper fieldset input:checked+span{background:#1f6b4a;border-color:#1f6b4a;color:#fff;font-weight:700}
-.paper fieldset input:focus-visible+span{outline:3px solid #c8402c;outline-offset:2px}
-.entry{display:flex;gap:8px}
-.entry input{flex:1;min-width:0;min-height:46px;font:inherit;color:var(--ink);background:#fffdf6;border:2px solid #c9bb97;border-radius:10px;padding:0 12px}
-.entry button{background:#c8402c;color:#fff;font-weight:700;border-radius:10px;padding:0 20px}
-.entry button:hover{background:#a83220}
-#goalNote{min-height:1.5em;font-size:14px;color:#1f6b4a}
-#goalList{list-style:none;margin:4px 0 14px;padding:0}
-#goalList li{display:grid;grid-template-columns:auto 1fr 44px;align-items:center;gap:10px;border-top:1px solid #dccfb0;padding:4px 0;overflow-wrap:anywhere}
-#goalList b{font-size:14px;color:#a02a68}#goalList b.danil{color:#1f6b4a}
-#goalList button{width:44px;height:44px;font-size:22px;color:#6d5f4a}
+#goalText{display:block;width:100%;height:min(46dvh,360px);margin-top:12px;padding:0 4px;resize:none;border:0;border-radius:0;font:400 17px/32px K2D,system-ui,sans-serif;color:var(--ink);
+  background:repeating-linear-gradient(transparent 0 31px,#dccfb0 31px 32px) local}
+#goalText::placeholder{color:#6d6a55}
+.sign{display:flex;align-items:center;gap:10px;margin-top:12px}
+.sign label{font-weight:500;white-space:nowrap}.sign label span{font-weight:400;font-size:14px;color:#5b6a62}
+.sign input{flex:1;min-width:0;min-height:44px;font:inherit;color:var(--ink);background:#fffdf6;border:2px solid #c9bb97;border-radius:10px;padding:0 12px}
+.paper :is(textarea,input):focus-visible{outline:3px solid #1f6b4a;outline-offset:2px}
+#goalStatus{min-height:1.7em;font-size:14px;color:#1f6b4a}
 .paper .where{font-size:13px;line-height:1.4;color:#5b6a62;border-top:1px solid #dccfb0;padding-top:10px}
 
 .last{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;font:700 min(56vw,56vh)/1 K2D,sans-serif;color:var(--cream);-webkit-text-stroke:10px var(--peony);paint-order:stroke fill;text-shadow:0 10px 50px rgba(3,20,25,.7)}

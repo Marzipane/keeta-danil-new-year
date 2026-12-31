@@ -1,60 +1,40 @@
-// New Year goals, kept in this browser's localStorage
-const STORAGE_KEY = 'keeta-danil-new-year.goals';
-const AUTHORS = ['Keeta', 'Danil'];
-const MAX_LENGTH = 140, MAX_GOALS = 50;
-const NOTES = {
-  saved: 'บันทึกแล้ว',
-  failed: 'บันทึกไม่ได้ เบราว์เซอร์นี้ไม่ให้เก็บข้อมูล',
-  full: 'เป้าหมายเต็มแล้ว ลบบางข้อก่อนนะ',
-};
-const sheet = document.getElementById('goals'), form = document.getElementById('goalForm');
-const list = document.getElementById('goalList'), note = document.getElementById('goalNote');
+// New Year goals: one free-text note with an optional name, saved in this browser as you type
+const NOTE_KEY = 'keeta-danil-new-year.note';
+const LIST_KEY = 'keeta-danil-new-year.goals'; // the first version kept a list; its goals are carried into the note
+const STATUS = {saved: 'บันทึกแล้ว', failed: 'บันทึกไม่ได้ เบราว์เซอร์นี้ไม่ให้เก็บข้อมูล'};
+const sheet = document.getElementById('goals'), page = document.getElementById('goalText');
+const signature = document.getElementById('goalName'), status = document.getElementById('goalStatus');
 
-const isGoal = goal => AUTHORS.includes(goal?.author) && typeof goal.text === 'string' && goal.text.length <= MAX_LENGTH;
-function loadGoals() {
+function readStored(key) {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-    return Array.isArray(stored) ? stored.filter(isGoal) : [];
+    return JSON.parse(localStorage.getItem(key)) ?? {};
   } catch {
-    return []; // unreadable or blocked storage reads as an empty list; saving reports the failure
+    return {}; // unreadable or blocked storage opens as an empty note; saving reports the failure
   }
 }
-function saveGoals(goals) {
+const asText = value => typeof value === 'string' ? value : '';
+function showNote() {
+  const note = readStored(NOTE_KEY), earlier = readStored(LIST_KEY);
+  const earlierGoals = Array.isArray(earlier) ? earlier.map(goal => asText(goal?.text)).filter(Boolean).join('\n') : '';
+  page.value = asText(note.text ?? earlierGoals).slice(0, page.maxLength);
+  signature.value = asText(note.name).slice(0, signature.maxLength);
+}
+function saveNote() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
-    note.textContent = NOTES.saved;
+    localStorage.setItem(NOTE_KEY, JSON.stringify({text: page.value, name: signature.value.trim()}));
+    status.textContent = STATUS.saved;
   } catch {
-    note.textContent = NOTES.failed;
+    status.textContent = STATUS.failed;
   }
-  showGoals();
 }
-function showGoals() {
-  const goals = loadGoals();
-  list.replaceChildren(...goals.map((goal, index) => {
-    const row = document.createElement('li'), author = document.createElement('b'), text = document.createElement('span');
-    const remove = document.createElement('button');
-    author.textContent = goal.author;
-    author.className = goal.author.toLowerCase();
-    text.textContent = goal.text;
-    remove.type = 'button';
-    remove.textContent = '×';
-    remove.setAttribute('aria-label', `ลบเป้าหมาย ${goal.text}`);
-    remove.onclick = () => saveGoals(loadGoals().filter((_, i) => i !== index));
-    row.append(author, text, remove);
-    return row;
-  }));
-  document.getElementById('noGoals').hidden = goals.length > 0;
-}
-form.onsubmit = event => {
-  event.preventDefault();
-  const text = form.elements.goal.value.trim().slice(0, MAX_LENGTH), goals = loadGoals();
-  if (!text) return;
-  if (goals.length >= MAX_GOALS) { note.textContent = NOTES.full; return; }
-  saveGoals([...goals, {author: form.elements.author.value, text}]);
-  if (note.textContent === NOTES.saved) form.elements.goal.value = '';
-  list.lastElementChild?.scrollIntoView({block: 'nearest'});
+page.oninput = saveNote;
+signature.oninput = saveNote;
+document.getElementById('openGoals').onclick = () => {
+  status.textContent = '';
+  showNote();
+  sheet.showModal();
+  page.focus();
 };
-document.getElementById('openGoals').onclick = () => { note.textContent = ''; showGoals(); sheet.showModal(); };
 sheet.querySelector('.shut').onclick = () => sheet.close();
 sheet.onclick = event => { if (event.target === sheet) sheet.close(); };
-addEventListener('storage', event => { if (event.key === STORAGE_KEY) showGoals(); });
+addEventListener('storage', event => { if (event.key === NOTE_KEY) showNote(); });
