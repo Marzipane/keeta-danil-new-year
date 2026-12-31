@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Charm:wght@700&family=K2D:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -135,7 +135,7 @@
     <svg class="rail" id="rail" viewBox="0 0 2600 200" aria-hidden="true"></svg>
     <div class="lights" id="lights" aria-hidden="true"></div>
     <div class="floats" id="floats"></div>
-    <div class="actions"><button id="release">ลอยกระทง</button><button id="openGoals">เป้าหมายปีใหม่ <small lang="en">Goals</small></button></div>
+    <div class="actions"><button id="release">ลอยกระทง</button><button id="openGoals">เป้าหมายปีใหม่ <span lang="en">Goals</span></button></div>
   </div>
   <div class="last" id="last" aria-hidden="true"></div>
 </main>
@@ -147,17 +147,23 @@
   <button class="round next" aria-label="รูปถัดไป"><svg viewBox="0 0 24 24"><path d="M9 5L16 12L9 19"/></svg></button>
 </dialog>
 <dialog id="goals" aria-labelledby="goalsTitle">
-  <div class="paper">
-    <h2 id="goalsTitle">เป้าหมายปีใหม่ 2570</h2>
-    <p class="translation" lang="en">Our New Year goals</p>
-    <textarea id="goalText" maxlength="5000" aria-labelledby="goalsTitle" placeholder="ปีนี้อยากทำอะไร เขียนได้เลย"></textarea>
-    <div class="sign"><label for="goalName">ชื่อ <span>(ไม่ใส่ก็ได้)</span></label><input id="goalName" maxlength="40" autocomplete="off"></div>
-    <p id="goalStatus" role="status"></p>
-    <p class="where">เก็บไว้ในเครื่องนี้เท่านั้น<br><span lang="en">Saved on this device only</span></p>
-    <button class="round shut" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button>
+  <div class="notes">
+    <section id="noteList">
+      <div class="bar"><button id="closeGoals">ปิด</button><button id="newNote" class="plus" aria-label="เขียนโน้ตใหม่"><svg viewBox="0 0 24 24"><path d="M12 4V20M4 12H20"/></svg></button></div>
+      <h2 id="goalsTitle">เป้าหมายปีใหม่</h2>
+      <p id="offline" role="status" hidden>เชื่อมต่อไม่ได้ กำลังลองใหม่</p>
+      <p id="needLink" hidden>เปิดจากลิงก์ส่วนตัวเพื่อดูโน้ตของเรา<br><span lang="en">Open the private link to see our notes</span></p>
+      <p id="noNotes" hidden>ยังไม่มีโน้ต กด + เพื่อเขียนข้อแรก</p>
+      <div id="noteRows"></div>
+    </section>
+    <section id="noteEditor" hidden>
+      <div class="bar"><button id="backToNotes">‹ โน้ตทั้งหมด</button><span id="noteStatus" role="status"></span><button id="deleteNote">ลบ</button></div>
+      <textarea id="noteText" maxlength="5000" aria-label="โน้ต" placeholder="ปีนี้อยากทำอะไร"></textarea>
+      <input id="noteName" maxlength="40" autocomplete="off" aria-label="ชื่อ (ไม่ใส่ก็ได้)" placeholder="ชื่อ (ไม่ใส่ก็ได้)">
+    </section>
   </div>
 </dialog>
 <script type="module" src="app.js?v=6"></script>
-<script type="module" src="goals.js?v=7"></script>
+<script type="module" src="goals.js?v=8"></script>
 </body>
 </html>
