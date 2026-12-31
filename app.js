@@ -325,6 +325,7 @@ function showStage(reached) {
   app.classList.toggle('met', !walking);
   app.classList.toggle('hurry', walking && walkStart !== WALK_START);
   byId('title').textContent = title;
+  byId('title').hidden = !title;
   byId('lead').textContent = lead;
   byId('leadEnglish').textContent = english;
   byId('walking').hidden = byId('hint').hidden = !walking;
